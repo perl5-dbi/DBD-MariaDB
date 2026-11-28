@@ -10,7 +10,10 @@ require 'lib.pl';
 
 my $dbh1 = DbiTestConnect($test_dsn, $test_user, $test_password, { RaiseError => 1, PrintError => 0 });
 
-plan tests => 19;
+plan tests => 21;
+
+my $sth1 = $dbh1->prepare('SELECT ?', { mariadb_server_prepare => 0 });
+my $sth2 = $dbh1->prepare('SELECT ?', { mariadb_server_prepare => 1 });
 
 my $err1;
 my $err2;
@@ -25,6 +28,9 @@ ok !$dbh1->{Active};
 }
 ok !defined $err1 or diag $err1;
 ok !defined $err2 or diag $err2;
+
+ok !defined eval { $sth1->execute(0) };
+ok !defined eval { $sth2->execute(0) };
 
 ok my $dbh2 = DBI->connect($test_dsn, $test_user, $test_password, { RaiseError => 1, PrintError => 0 });
 ok my $dbh3 = DBI->connect($test_dsn, $test_user, $test_password, { RaiseError => 1, PrintError => 0 });
