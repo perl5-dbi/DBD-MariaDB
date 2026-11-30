@@ -34,10 +34,7 @@ like($error, qr/Changing AutoCommit attribute failed/, "begin_work croaked");
 ok($dbh->err(), "err is set");
 ok(length($dbh->errstr()), "errstr is set");
 
-TODO: {
-    local $TODO = 'Active is broken.';
-    ok(!$dbh->{Active}, "after failed begin_work, Active is not set anymore");
-}
+ok(!$dbh->{Active}, "after failed begin_work, Active is not set anymore");
 
 ok(!$dbh->do('SELECT 1'), "do failed");
 ok($dbh->err(), "err is set");

@@ -3525,6 +3525,7 @@ mariadb_db_STORE_attrib(
             mysql_autocommit(imp_dbh->pmysql, bool_value)
            )
         {
+          DBIc_ACTIVE_off(imp_dbh); /* mariadb_db_reconnect() is not called here, so explicitly turn the ACTIVE off */
           mariadb_dr_do_error(dbh, mysql_errno(imp_dbh->pmysql), mysql_error(imp_dbh->pmysql), mysql_sqlstate(imp_dbh->pmysql));
           croak_autocommit_failure(); /* does not return */
         }
@@ -6670,6 +6671,9 @@ bool mariadb_db_reconnect(SV *h, MYSQL_STMT *stmt)
     /* Other error */
     return FALSE;
   }
+
+  /* Error is related to connection lost and so dbh is not active anymore */
+  DBIc_ACTIVE_off(imp_dbh);
 
   if (!DBIc_has(imp_dbh, DBIcf_AutoCommit) || !imp_dbh->auto_reconnect)
   {
