@@ -5073,9 +5073,8 @@ IV mariadb_st_execute_iv(SV* sth, imp_sth_t* imp_sth)
       if (!use_server_side_prepare)
         imp_sth->done_desc = FALSE;
     }
+    imp_sth->warning_count = mysql_warning_count(imp_dbh->pmysql);
   }
-
-  imp_sth->warning_count = mysql_warning_count(imp_dbh->pmysql);
 
   if (DBIc_TRACE_LEVEL(imp_xxh) >= 2)
   {
