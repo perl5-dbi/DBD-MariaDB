@@ -82,10 +82,7 @@ for my $with_fork (0, 1) {
     ok(!$dbh->{RaiseError});
     ok(!$dbh->{InactiveDestroy});
     ok(!$dbh->ping());
-    TODO: {
-      local $TODO = 'Attribute Active is broken.';
-      ok(!$dbh->{Active});
-    }
+    ok(!$dbh->{Active});
     reconnect();
   }
 
@@ -188,10 +185,7 @@ for my $with_fork (0, 1) {
   ok(!$dbh->{RaiseError});
   ok(!$dbh->{InactiveDestroy});
   ok(!$dbh->ping());
-  TODO: {
-    local $TODO = 'Attribute Active is broken.' if $with_fork;
-    ok(!$dbh->{Active});
-  }
+  ok(!$dbh->{Active});
   reconnect();
 
   if ($with_fork) {
@@ -212,10 +206,7 @@ for my $with_fork (0, 1) {
     ok(!$dbh->{RaiseError});
     ok(!$dbh->{InactiveDestroy});
     ok(!$dbh->ping());
-    TODO: {
-      local $TODO = 'Attribute Active is broken.';
-      ok(!$dbh->{Active});
-    }
+    ok(!$dbh->{Active});
     reconnect();
   }
 }
