@@ -4640,6 +4640,10 @@ static my_ulonglong mariadb_st_internal_execute(
       bind_comment_placeholders= imp_dbh->bind_comment_placeholders;
     }
     async = imp_sth->is_async;
+#ifdef DBIcf_Async
+    if (DBIc_ASYNC(imp_sth))
+      async = TRUE;
+#endif
     imp_dbh->async_query_in_flight = async ? imp_sth : NULL;
   }
 
@@ -4996,6 +5000,27 @@ IV mariadb_st_execute_iv(SV* sth, imp_sth_t* imp_sth)
 
   imp_sth->currow = 0;
 
+#ifdef DBIcf_Async
+  if (DBIc_ASYNC(imp_sth))
+  {
+    if (imp_dbh->is_embedded)
+    {
+      mariadb_dr_do_error(sth, CR_UNKNOWN_ERROR, "Async option not supported for Embedded server", "HY000");
+      return -2;
+    }
+    if (use_server_side_prepare)
+    {
+      if (disable_fallback_for_server_prepare)
+      {
+        mariadb_dr_do_error(sth, CR_NOT_IMPLEMENTED,
+                 "Async option not supported with server side prepare", "HY000");
+        return -2;
+      }
+      use_server_side_prepare = FALSE;
+    }
+  }
+#endif
+
   if (use_server_side_prepare)
   {
     if (imp_sth->use_mysql_use_result)
@@ -5049,6 +5074,14 @@ IV mariadb_st_execute_iv(SV* sth, imp_sth_t* imp_sth)
     if(imp_dbh->async_query_in_flight) {
         DBIc_ACTIVE_on(imp_sth);
         imp_sth->async_result = FALSE;
+#ifdef DBIcf_Async
+        if (DBIc_ASYNC(imp_sth)) {
+            DBIc_ASYNC_WANT_READ_on(imp_sth);
+            DBIc_ASYNC_WANT_READ_on(imp_dbh);
+            DBIh_ASYNC_SET_WOULDBLOCK(sth, imp_sth);
+            DBIh_ASYNC_NOTIFY_WATCHER(sth, imp_sth, imp_dbh->sock_fd, "on_add", "r");
+        }
+#endif
         return 0;
     }
   }
@@ -6945,6 +6978,10 @@ my_ulonglong mariadb_db_async_result(SV* h, MYSQL_RES** resp)
       D_imp_dbh_from_sth;
       dbh = imp_dbh;
       async_sth = imp_sth->is_async;
+#ifdef DBIcf_Async
+      if (DBIc_ASYNC(imp_sth))
+          async_sth = TRUE;
+#endif
       retval = imp_sth->row_num;
       use_mysql_use_result = imp_sth->use_mysql_use_result;
   }
@@ -7085,6 +7122,10 @@ int mariadb_db_async_ready(SV* h)
       D_imp_dbh_from_sth;
       dbh = imp_dbh;
       async_sth = imp_sth->is_async;
+#ifdef DBIcf_Async
+      if (DBIc_ASYNC(imp_sth))
+          async_sth = TRUE;
+#endif
       async_active = !!DBIc_ACTIVE(imp_sth);
   }
 
