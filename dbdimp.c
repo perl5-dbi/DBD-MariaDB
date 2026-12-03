@@ -5087,7 +5087,7 @@ IV mariadb_st_execute_iv(SV* sth, imp_sth_t* imp_sth)
         if (DBIc_ASYNC(imp_sth)) {
             DBIc_ASYNC_WANT_READ_on(imp_sth);
             DBIc_ASYNC_WANT_READ_on(imp_dbh);
-            DBIh_ASYNC_SET_WOULDBLOCK(sth, imp_sth);
+            /* Signal would-block via AsyncWantRead only (do not overload $h->err) */
             DBIh_ASYNC_NOTIFY_WATCHER(sth, imp_sth, imp_dbh->sock_fd, "on_add", "r");
         }
 #endif

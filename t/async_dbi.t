@@ -52,8 +52,8 @@ ok($sth->{Async}, 'Async inherited by sth');
 
 my $rv = $sth->execute();
 is($rv, '0E0', 'non-blocking execute returns 0E0');
-ok(DBI::is_wouldblock($sth->err), 'execute sets DBI_ASYNC_WOULDBLOCK');
-is($sth->state, 'HYAS0', 'execute sets SQLSTATE HYAS0');
+ok(DBI::is_wouldblock($sth), 'execute reports DBI::is_wouldblock($sth)');
+is($sth->err, undef, 'would-block does not overload sth->err');
 ok($sth->{AsyncWantRead}, 'AsyncWantRead is set on sth');
 is(scalar @added, 1, 'AsyncWatcher on_add called once');
 is($added[0][0], $dbh->mariadb_sockfd, 'on_add received mariadb_sockfd');
