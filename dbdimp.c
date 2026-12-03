@@ -3349,6 +3349,15 @@ int mariadb_db_disconnect(SV* dbh, imp_dbh_t* imp_dbh)
   /* We assume that disconnect will always work       */
   /* since most errors imply already disconnected.    */
   /* Explicit call to $dbh->disconnect() is never affected by the InactiveDestroy. */
+#ifdef DBIcf_Async
+  if (DBIc_ASYNC_WANT_READ(imp_dbh) || DBIc_ASYNC_WANT_WRITE(imp_dbh)) {
+    int sock_fd = imp_dbh->sock_fd;
+    DBIh_ASYNC_CLEAR_WANT(imp_dbh);
+    if (sock_fd >= 0) {
+      DBIh_ASYNC_NOTIFY_WATCHER(dbh, imp_dbh, sock_fd, "on_remove", NULL);
+    }
+  }
+#endif
   mariadb_db_close_mysql(aTHX_ imp_drh, imp_dbh, FALSE);
 
   /* We don't free imp_dbh since a reference still exists    */
@@ -5790,6 +5799,18 @@ int mariadb_st_finish(SV* sth, imp_sth_t* imp_sth) {
   dTHX;
   D_imp_xxh(sth);
   D_imp_dbh_from_sth;
+
+#ifdef DBIcf_Async
+  if (DBIc_ASYNC_WANT_READ(imp_sth) || DBIc_ASYNC_WANT_WRITE(imp_sth)
+      || DBIc_ASYNC_WANT_READ(imp_dbh) || DBIc_ASYNC_WANT_WRITE(imp_dbh)) {
+    int sock_fd = imp_dbh->sock_fd;
+    DBIh_ASYNC_CLEAR_WANT(imp_sth);
+    DBIh_ASYNC_CLEAR_WANT(imp_dbh);
+    if (sock_fd >= 0) {
+      DBIh_ASYNC_NOTIFY_WATCHER(sth, imp_sth, sock_fd, "on_remove", NULL);
+    }
+  }
+#endif
 
   if (imp_dbh->async_query_in_flight)
   {
