@@ -217,7 +217,7 @@ void _async_check(dbh)
 #ifdef DBIcf_Async
 
 SV *
-async_read_ready(dbh)
+_async_read_ready(dbh)
     SV* dbh
   CODE:
     {
@@ -249,7 +249,7 @@ async_read_ready(dbh)
     RETVAL
 
 void
-async_write_ready(dbh)
+_async_write_ready(dbh)
     SV* dbh
   PPCODE:
     {
@@ -363,7 +363,7 @@ void _async_check(sth)
 #ifdef DBIcf_Async
 
 SV *
-async_read_ready(sth)
+_async_read_ready(sth)
     SV* sth
   CODE:
     {
@@ -399,7 +399,7 @@ async_read_ready(sth)
     RETVAL
 
 void
-async_write_ready(sth)
+_async_write_ready(sth)
     SV* sth
   PPCODE:
     {

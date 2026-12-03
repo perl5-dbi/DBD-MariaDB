@@ -22,7 +22,7 @@ my $dbh = DbiTestConnect(
     { RaiseError => 1, PrintError => 0, AutoCommit => 1 },
 );
 
-if (!$dbh->can('async_read_ready') || !DBD::MariaDB::db->can('async_read_ready')) {
+if (!$dbh->can('_async_read_ready') || !DBD::MariaDB::db->can('_async_read_ready')) {
     plan skip_all => 'DBD::MariaDB was not built with DBI non-blocking core support';
 }
 if ($dbh->{mariadb_serverversion} < 50012) {
@@ -34,8 +34,8 @@ if ($dbh->{mariadb_hostinfo} eq 'Embedded') {
 
 plan tests => 15;
 
-can_ok('DBD::MariaDB::db', 'async_read_ready', 'async_write_ready');
-can_ok('DBD::MariaDB::st', 'async_read_ready', 'async_write_ready');
+can_ok('DBD::MariaDB::db', '_async_read_ready', '_async_write_ready');
+can_ok('DBD::MariaDB::st', '_async_read_ready', '_async_write_ready');
 
 my @added;
 my @removed;
@@ -61,18 +61,18 @@ is($added[0][1], 'r', 'on_add received read mode');
 
 my $res;
 my $attempts = 0;
-while (defined($res = $sth->async_read_ready()) && !$res && $attempts < 100) {
+while (defined($res = $sth->_async_read_ready()) && !$res && $attempts < 100) {
     sleep(0.05);
     $attempts++;
 }
 
-ok(defined($res) && $res, 'async_read_ready finalized result');
+ok(defined($res) && $res, '_async_read_ready finalized result');
 ok(!$sth->{AsyncWantRead}, 'AsyncWantRead cleared after completion');
 is(scalar @removed, 1, 'AsyncWatcher on_remove called once');
 is($removed[0], $dbh->mariadb_sockfd, 'on_remove received mariadb_sockfd');
 
 my $row = $sth->fetchrow_arrayref();
-is($row->[1], 42, 'fetched expected value after async_read_ready');
+is($row->[1], 42, 'fetched expected value after _async_read_ready');
 
 $sth->finish();
 $dbh->disconnect();
