@@ -214,6 +214,52 @@ void _async_check(dbh)
         XSRETURN_YES;
     }
 
+#ifdef DBIcf_Async
+
+SV *
+_async_read_ready(dbh)
+    SV* dbh
+  CODE:
+    {
+        D_imp_dbh(dbh);
+        int ready = mariadb_db_async_ready(dbh);
+        my_ulonglong retval;
+
+        if (ready == 0)
+            XSRETURN_IV(0);
+
+        DBIh_ASYNC_CLEAR_WANT(imp_dbh);
+        DBIh_ASYNC_NOTIFY_WATCHER(dbh, imp_dbh, imp_dbh->sock_fd, "on_remove", NULL);
+
+        if (ready < 0)
+            XSRETURN_UNDEF;
+
+        retval = mariadb_db_async_result(dbh, NULL);
+
+        if (retval == 0)
+            XSRETURN_PV("0E0");
+        else if (retval == (my_ulonglong)-1)
+            XSRETURN_UNDEF;
+        else if (retval == (my_ulonglong)-2)
+            XSRETURN_IV(-1);
+
+        RETVAL = my_ulonglong2sv(retval);
+    }
+  OUTPUT:
+    RETVAL
+
+void
+_async_write_ready(dbh)
+    SV* dbh
+  PPCODE:
+    {
+        D_imp_dbh(dbh);
+        DBIc_ASYNC_WANT_WRITE_off(imp_dbh);
+        XSRETURN_YES;
+    }
+
+#endif
+
 MODULE = DBD::MariaDB    PACKAGE = DBD::MariaDB::st
 
 bool
@@ -313,3 +359,55 @@ void _async_check(sth)
         ASYNC_CHECK_XS(sth);
         XSRETURN_YES;
     }
+
+#ifdef DBIcf_Async
+
+SV *
+_async_read_ready(sth)
+    SV* sth
+  CODE:
+    {
+        D_imp_sth(sth);
+        D_imp_dbh_from_sth;
+        int ready = mariadb_db_async_ready(sth);
+        my_ulonglong retval;
+
+        if (ready == 0)
+            XSRETURN_IV(0);
+
+        DBIh_ASYNC_CLEAR_WANT(imp_sth);
+        DBIh_ASYNC_CLEAR_WANT(imp_dbh);
+        DBIh_ASYNC_NOTIFY_WATCHER(sth, imp_sth, imp_dbh->sock_fd, "on_remove", NULL);
+
+        if (ready < 0)
+            XSRETURN_UNDEF;
+
+        retval = mariadb_db_async_result(sth, &imp_sth->result);
+
+        if (retval == (my_ulonglong)-1)
+            XSRETURN_UNDEF;
+
+        if (retval == (my_ulonglong)-2)
+            XSRETURN_IV(-1);
+
+        if (retval == 0)
+            XSRETURN_PV("0E0");
+
+        RETVAL = my_ulonglong2sv(retval);
+    }
+  OUTPUT:
+    RETVAL
+
+void
+_async_write_ready(sth)
+    SV* sth
+  PPCODE:
+    {
+        D_imp_sth(sth);
+        D_imp_dbh_from_sth;
+        DBIc_ASYNC_WANT_WRITE_off(imp_sth);
+        DBIc_ASYNC_WANT_WRITE_off(imp_dbh);
+        XSRETURN_YES;
+    }
+
+#endif

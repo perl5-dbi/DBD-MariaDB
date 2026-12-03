@@ -3349,6 +3349,15 @@ int mariadb_db_disconnect(SV* dbh, imp_dbh_t* imp_dbh)
   /* We assume that disconnect will always work       */
   /* since most errors imply already disconnected.    */
   /* Explicit call to $dbh->disconnect() is never affected by the InactiveDestroy. */
+#ifdef DBIcf_Async
+  if (DBIc_ASYNC_WANT_READ(imp_dbh) || DBIc_ASYNC_WANT_WRITE(imp_dbh)) {
+    int sock_fd = imp_dbh->sock_fd;
+    DBIh_ASYNC_CLEAR_WANT(imp_dbh);
+    if (sock_fd >= 0) {
+      DBIh_ASYNC_NOTIFY_WATCHER(dbh, imp_dbh, sock_fd, "on_remove", NULL);
+    }
+  }
+#endif
   mariadb_db_close_mysql(aTHX_ imp_drh, imp_dbh, FALSE);
 
   /* We don't free imp_dbh since a reference still exists    */
@@ -4640,6 +4649,10 @@ static my_ulonglong mariadb_st_internal_execute(
       bind_comment_placeholders= imp_dbh->bind_comment_placeholders;
     }
     async = imp_sth->is_async;
+#ifdef DBIcf_Async
+    if (DBIc_ASYNC(imp_sth))
+      async = TRUE;
+#endif
     imp_dbh->async_query_in_flight = async ? imp_sth : NULL;
   }
 
@@ -4996,6 +5009,27 @@ IV mariadb_st_execute_iv(SV* sth, imp_sth_t* imp_sth)
 
   imp_sth->currow = 0;
 
+#ifdef DBIcf_Async
+  if (DBIc_ASYNC(imp_sth))
+  {
+    if (imp_dbh->is_embedded)
+    {
+      mariadb_dr_do_error(sth, CR_UNKNOWN_ERROR, "Async option not supported for Embedded server", "HY000");
+      return -2;
+    }
+    if (use_server_side_prepare)
+    {
+      if (disable_fallback_for_server_prepare)
+      {
+        mariadb_dr_do_error(sth, CR_NOT_IMPLEMENTED,
+                 "Async option not supported with server side prepare", "HY000");
+        return -2;
+      }
+      use_server_side_prepare = FALSE;
+    }
+  }
+#endif
+
   if (use_server_side_prepare)
   {
     if (imp_sth->use_mysql_use_result)
@@ -5049,6 +5083,14 @@ IV mariadb_st_execute_iv(SV* sth, imp_sth_t* imp_sth)
     if(imp_dbh->async_query_in_flight) {
         DBIc_ACTIVE_on(imp_sth);
         imp_sth->async_result = FALSE;
+#ifdef DBIcf_Async
+        if (DBIc_ASYNC(imp_sth)) {
+            DBIc_ASYNC_WANT_READ_on(imp_sth);
+            DBIc_ASYNC_WANT_READ_on(imp_dbh);
+            /* Signal would-block via AsyncWantRead only (do not overload $h->err) */
+            DBIh_ASYNC_NOTIFY_WATCHER(sth, imp_sth, imp_dbh->sock_fd, "on_add", "r");
+        }
+#endif
         return 0;
     }
   }
@@ -5757,6 +5799,18 @@ int mariadb_st_finish(SV* sth, imp_sth_t* imp_sth) {
   dTHX;
   D_imp_xxh(sth);
   D_imp_dbh_from_sth;
+
+#ifdef DBIcf_Async
+  if (DBIc_ASYNC_WANT_READ(imp_sth) || DBIc_ASYNC_WANT_WRITE(imp_sth)
+      || DBIc_ASYNC_WANT_READ(imp_dbh) || DBIc_ASYNC_WANT_WRITE(imp_dbh)) {
+    int sock_fd = imp_dbh->sock_fd;
+    DBIh_ASYNC_CLEAR_WANT(imp_sth);
+    DBIh_ASYNC_CLEAR_WANT(imp_dbh);
+    if (sock_fd >= 0) {
+      DBIh_ASYNC_NOTIFY_WATCHER(sth, imp_sth, sock_fd, "on_remove", NULL);
+    }
+  }
+#endif
 
   if (imp_dbh->async_query_in_flight)
   {
@@ -6945,6 +6999,10 @@ my_ulonglong mariadb_db_async_result(SV* h, MYSQL_RES** resp)
       D_imp_dbh_from_sth;
       dbh = imp_dbh;
       async_sth = imp_sth->is_async;
+#ifdef DBIcf_Async
+      if (DBIc_ASYNC(imp_sth))
+          async_sth = TRUE;
+#endif
       retval = imp_sth->row_num;
       use_mysql_use_result = imp_sth->use_mysql_use_result;
   }
@@ -7085,6 +7143,10 @@ int mariadb_db_async_ready(SV* h)
       D_imp_dbh_from_sth;
       dbh = imp_dbh;
       async_sth = imp_sth->is_async;
+#ifdef DBIcf_Async
+      if (DBIc_ASYNC(imp_sth))
+          async_sth = TRUE;
+#endif
       async_active = !!DBIc_ACTIVE(imp_sth);
   }
 
