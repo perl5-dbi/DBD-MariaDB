@@ -20,6 +20,7 @@ t/12embedded.t
 t/13disconnect.t
 t/14destruct.t
 t/15reconnect.t
+t/15reconnect_active_sth.t
 t/16dbi-get_info.t
 t/17close_on_exec.t
 t/18begin_work_without_raise_error.t
