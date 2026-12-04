@@ -35,33 +35,33 @@ MODULE = DBD::MariaDB	PACKAGE = DBD::MariaDB
 BOOT:
 {
   HV *stash = gv_stashpvs("DBD::MariaDB", GV_ADD);
-#define newTypeSub(stash, type) newCONSTSUB((stash), (const char *)#type + sizeof("MYSQL_")-1, newSViv(type))
-  newTypeSub(stash, MYSQL_TYPE_DECIMAL);
-  newTypeSub(stash, MYSQL_TYPE_TINY);
-  newTypeSub(stash, MYSQL_TYPE_SHORT);
-  newTypeSub(stash, MYSQL_TYPE_LONG);
-  newTypeSub(stash, MYSQL_TYPE_FLOAT);
-  newTypeSub(stash, MYSQL_TYPE_DOUBLE);
-  newTypeSub(stash, MYSQL_TYPE_NULL);
-  newTypeSub(stash, MYSQL_TYPE_TIMESTAMP);
-  newTypeSub(stash, MYSQL_TYPE_LONGLONG);
-  newTypeSub(stash, MYSQL_TYPE_INT24);
-  newTypeSub(stash, MYSQL_TYPE_DATE);
-  newTypeSub(stash, MYSQL_TYPE_TIME);
-  newTypeSub(stash, MYSQL_TYPE_DATETIME);
-  newTypeSub(stash, MYSQL_TYPE_YEAR);
-  newTypeSub(stash, MYSQL_TYPE_NEWDATE);
-  newTypeSub(stash, MYSQL_TYPE_VARCHAR);
-  newTypeSub(stash, MYSQL_TYPE_BIT);
-  newTypeSub(stash, MYSQL_TYPE_NEWDECIMAL);
-  newTypeSub(stash, MYSQL_TYPE_ENUM);
-  newTypeSub(stash, MYSQL_TYPE_SET);
-  newTypeSub(stash, MYSQL_TYPE_TINY_BLOB);
-  newTypeSub(stash, MYSQL_TYPE_MEDIUM_BLOB);
-  newTypeSub(stash, MYSQL_TYPE_LONG_BLOB);
-  newTypeSub(stash, MYSQL_TYPE_BLOB);
-  newTypeSub(stash, MYSQL_TYPE_VAR_STRING);
-  newTypeSub(stash, MYSQL_TYPE_STRING);
+#define newTypeSub(stash, type) newCONSTSUB((stash), #type, newSViv(MYSQL_##type))
+  newTypeSub(stash, TYPE_DECIMAL);
+  newTypeSub(stash, TYPE_TINY);
+  newTypeSub(stash, TYPE_SHORT);
+  newTypeSub(stash, TYPE_LONG);
+  newTypeSub(stash, TYPE_FLOAT);
+  newTypeSub(stash, TYPE_DOUBLE);
+  newTypeSub(stash, TYPE_NULL);
+  newTypeSub(stash, TYPE_TIMESTAMP);
+  newTypeSub(stash, TYPE_LONGLONG);
+  newTypeSub(stash, TYPE_INT24);
+  newTypeSub(stash, TYPE_DATE);
+  newTypeSub(stash, TYPE_TIME);
+  newTypeSub(stash, TYPE_DATETIME);
+  newTypeSub(stash, TYPE_YEAR);
+  newTypeSub(stash, TYPE_NEWDATE);
+  newTypeSub(stash, TYPE_VARCHAR);
+  newTypeSub(stash, TYPE_BIT);
+  newTypeSub(stash, TYPE_NEWDECIMAL);
+  newTypeSub(stash, TYPE_ENUM);
+  newTypeSub(stash, TYPE_SET);
+  newTypeSub(stash, TYPE_TINY_BLOB);
+  newTypeSub(stash, TYPE_MEDIUM_BLOB);
+  newTypeSub(stash, TYPE_LONG_BLOB);
+  newTypeSub(stash, TYPE_BLOB);
+  newTypeSub(stash, TYPE_VAR_STRING);
+  newTypeSub(stash, TYPE_STRING);
 #undef newTypeSub
 #if defined(HAVE_DEINITIALIZE_SSL) && defined(HAVE_PROBLEM_WITH_OPENSSL)
   /* Do not deinitialize OpenSSL library after mysql_server_end()
