@@ -3320,6 +3320,22 @@ static void mariadb_db_close_mysql(pTHX_ imp_drh_t *imp_drh, imp_dbh_t *imp_dbh,
               PerlIO_printf(DBIc_LOGPIO(imp_dbh), "Applying CVE 2017-3302 workaround for sth=%p\n", imp_sth);
             imp_sth->stmt->mysql = NULL;
           }
+
+          /* mysql_close() has freed the MYSQL structure. An unbuffered result
+           * set (mysql_use_result) still points to it via MYSQL_RES.handle, and
+           * mysql_free_result() and mysql_fetch_row() would read freed memory
+           * when called later, e.g. from finish() or DESTROY after the
+           * database handle was reconnected. So detach the result from the
+           * connection, free it now and mark the statement handle inactive. */
+          if (imp_sth->result)
+          {
+            if (DBIc_TRACE_LEVEL(imp_dbh) >= 2)
+              PerlIO_printf(DBIc_LOGPIO(imp_dbh), "Freeing result set of sth=%p\n", imp_sth);
+            imp_sth->result->handle = NULL;
+            mysql_free_result(imp_sth->result);
+            imp_sth->result = NULL;
+            DBIc_ACTIVE_off(imp_sth);
+          }
         }
       }
     }
