@@ -20,7 +20,7 @@
 unsigned int get_charset_number(const char *cs_name, unsigned int cs_flags);
 #endif
 
-#if defined(__GNUC__) && ((__GNUC__ == 4 && __GNUC_MINOR__ >= 1) || (__GNUC__ > 4))
+#if !defined(_WIN32) && defined(__GNUC__) && ((__GNUC__ == 4 && __GNUC_MINOR__ >= 1) || (__GNUC__ > 4))
 /* Do not export non-static functions from driver library */
 #pragma GCC visibility push(hidden)
 #endif
